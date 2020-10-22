@@ -8,13 +8,28 @@ Welcome to Shiny-Server Wiki! those pages refer to Shiny-Server release v0.2.1
 ## Contents
 
 1. [Home](https://github.com/cnr-ibba/shiny-server/wiki)
-2. Introduction
+2. [Introduction](https://github.com/cnr-ibba/shiny-server/wiki/Introduction)
+  - [Shiny authentication alternatives](https://github.com/cnr-ibba/shiny-server/wiki/Introduction#shiny-authentication-alternatives)
+  - [Community solutions](https://github.com/cnr-ibba/shiny-server/wiki/Introduction#community-solutions)
 3. Install
 4. Using Shiny-Server
+  - Create an application using packrat
   - Add a new application
 
 ## License
 
-All shiny-server project are available under GPL version 3 license.
+A shiny-server with django authentication using docker-compose
+Copyright (C) 2020  Paolo Cozzi
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
 You should have received a copy of the GNU General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.
