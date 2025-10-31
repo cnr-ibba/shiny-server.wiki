@@ -2,7 +2,7 @@
 # Introduction
 
 This project was born as an attempt to introduce an authentication step in
-front of the open-source version of [shiny-server](https://rstudio.com/products/shiny/shiny-server/).
+front of the open-source version of [shiny-server][shiny-server-posit].
 
 Some time ago, I made a first attempt by using [HTTP Basic Authentication](https://en.wikipedia.org/wiki/Basic_access_authentication)
 with [docker compose with shiny and nginx](https://github.com/cnr-ibba/dockerfiles/tree/master/compose/shiny).
@@ -23,35 +23,31 @@ nginx and shiny layers, using a framework that can manage authentication relying
 on databases
 
 After doing some research on the web, I found a clever solution in this
-[tutorial made by pawamoy](https://pawamoy.github.io/posts/django-auth-server-for-shiny/)
+[tutorial made by pawamoy][pawamoy-tutorial]
 to implement authentication using the
-[Django framework](https://www.djangoproject.com/), so I decided to follow his
+[Django framework][django], so I decided to follow his
 guide and implement this version of django-server using docker compose. This
 project is not an attempt to replace the official
-RStudio [shiny products](https://rstudio.com/products/shiny/shiny-server/): it
+Posit [shiny products][shiny-server-posit]: it
 has limitations that the official enterprise software doesn't have. This project is
-an attempt to provide authentication on top of the [community shiny server](https://rstudio.com/products/shiny/download-server/)
+an attempt to provide authentication on top of the [community shiny server][shiny-download]
 using only open-source solutions.
 
 ## Shiny authentication alternatives
 
-### The official RStudio solutions
+### The official Posit solutions
 
-[RStudio](https://rstudio.com/) provides the enterprise version of
+[Posit][posit] provides the enterprise version of
 the software made available to the community. They can support customers and
 provide additional features, for example the authentication layer is integrated
-natively and easy to configure. Updates are managed by the RStudio team and shiny
+natively and easy to configure. Updates are managed by the Posit team and shiny
 applications can scale up based on users' needs
 
-- [shinyapps.io](https://www.shinyapps.io/): This is the PaaS version of shiny
+- [shinyapps.io][shinyapps-io]: This is the PaaS version of shiny
   server. Users can create accounts and upload their applications directly using
-  RStudio with the `rsconnect` package. There's a free plan for sharing up to 5
+  Posit with the `rsconnect` package. There's a free plan for sharing up to 5
   applications for a total of 25 hours of execution
-- [Shiny Server Pro](https://rstudio.com/products/shiny-server-pro/): This is
-  the commercial version of shiny server. It can be installed on customers' servers
-  and implements authentication, tunes performance, and monitors resource utilization.
-  This is no longer actively developed; customers are encouraged to migrate to
-- [RStudio Connect](https://rstudio.com/products/connect/): This is a platform that
+- [Posit Connect][posit-connect]: This is a platform that
   allows sharing of shiny applications, R Markdown, Jupyter notebooks, and more.
 
 ### Community solutions
@@ -62,7 +58,7 @@ Maybe one of them could be useful to you:
 - [polished](https://polished.tech/): This is an R package that adds authentication
   to shiny applications relying on [Firebase](https://firebase.google.com/). More
   information can be found on their [GitHub site](https://github.com/Tychobra/polished)
-  and in this article on [R bloggers](https://github.com/Tychobra/polished)
+  and in this article on [R bloggers](https://www.r-bloggers.com/2020/06/introducing-polished-tech/)
 - [shinyproxy](https://www.shinyproxy.io/): This project adds authentication to
   shiny relying on Docker, Java, and Shiny. Its customization is very interesting
   since it can support [LDAP authentication](https://www.shinyproxy.io/documentation/configuration/#ldap)
@@ -70,18 +66,17 @@ Maybe one of them could be useful to you:
   shiny application that uses modals, Bootstrap, and SQLite to manage authentication
   with Shiny
 - **using iframes**: you could integrate shiny into an HTML document using iframes,
-  as described in this [Google group](https://groups.google.com/g/shiny-discuss/c/2VwEWXYJwYs) and in RStudio community forums ([link1](https://support.rstudio.com/hc/en-us/articles/217592607-Can-I-embed-shiny-apps-in-other-websites-e-g-iFrames-),
-  [link2](https://community.rstudio.com/t/embed-a-shiny-app-in-a-private-website/19163),
-  [link3](https://shiny.oxshef.io/deploy_embedding-shiny-apps.html))
+  as described in this [Google group](https://groups.google.com/g/shiny-discuss/c/2VwEWXYJwYs)
+  and in [Posit community forums](https://forum.posit.co/t/embed-a-shiny-app-in-a-private-website/19163)
 
 ## Using Django for managing authentication
 
 ### Django-based solutions
 
-[Django authentication](https://docs.djangoproject.com/en/2.2/topics/auth/) can
+[Django authentication](https://docs.djangoproject.com/en/5.2/topics/auth/) can
 handle users, groups, permissions, and cookie-based user sessions. It provides tools
 for dealing with users, such as password reset or profile management. Moreover,
-Django adds some [security features](https://docs.djangoproject.com/en/2.2/topics/security/)
+Django adds some [security features](https://docs.djangoproject.com/en/5.2/topics/security/)
 that make this framework reliable. Here are some attempts to manage shiny server
 using Django:
 
@@ -92,7 +87,7 @@ using Django:
 
 ### The pawamoy solution
 
-In [this guide](https://pawamoy.github.io/posts/django-auth-server-for-shiny/), the
+In [this guide][pawamoy-tutorial], the
 author wraps the shiny server application using an iframe in a single Django view, and
 manages the subsequent websocket requests between the client and the shiny server
 using NGINX. By configuring NGINX to perform
@@ -111,10 +106,24 @@ layer to shiny), I needed to better structure this solution by adding the follow
 - ensure **authentication per application**: relying on Django models and
   Django authentication, I want to grant access to individual applications, or define
   public applications (applications that don't require user authentication)
-- **accessing applications directly** (like the [Shiny gallery](https://shiny.rstudio.com/gallery/) does):
+- **accessing applications directly** (like the [Shiny gallery](https://shiny.posit.co/r/gallery/) does):
   in this way I can avoid the Django container itself and display the application on
   the whole page, while the authentication is handled behind the scenes
 - **customize layout**: structure the Django application views with Bootstrap
 
 These features are implemented in the current
-[shiny-server](https://github.com/cnr-ibba/shiny-server) application project
+[shiny-server][shiny-server-project] application project
+
+I've also wrote a medium post about this project, you can find it
+[here](https://medium.com/@paolo-cozzi/managing-shiny-authentication-with-django-1d3b307e8c73)
+
+<!-- Reference-style links -->
+
+[shiny-server-posit]: https://posit.co/products/open-source/shiny-server/
+[shiny-download]: https://posit.co/download/shiny-server/
+[django]: https://www.djangoproject.com/
+[pawamoy-tutorial]: https://pawamoy.github.io/posts/django-auth-server-for-shiny/
+[posit]: https://posit.co/
+[shiny-server-project]: https://github.com/cnr-ibba/shiny-server
+[shinyapps-io]: https://www.shinyapps.io/
+[posit-connect]: https://posit.co/products/enterprise/connect/
