@@ -111,11 +111,10 @@ layer to shiny), I needed to better structure this solution by adding the follow
   the whole page, while the authentication is handled behind the scenes
 - **customize layout**: structure the Django application views with Bootstrap
 
-These features are implemented in the current
-[shiny-server][shiny-server-project] application project
+These features are implemented in the current [shiny-server][shiny-server-project]
+application project.
 
-I've also wrote a medium post about this project, you can find it
-[here](https://medium.com/@paolo-cozzi/managing-shiny-authentication-with-django-1d3b307e8c73)
+P.S. I've also written a [medium post about this project](https://paolo-cozzi.medium.com/managing-shiny-authentication-with-django-1d3b307e8c73), check it out, it's free!
 
 <!-- Reference-style links -->
 
