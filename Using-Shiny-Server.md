@@ -166,7 +166,7 @@ typing `q()` and `exit` on R and bash terminals respectively.
 ### Configure access with Django
 
 Now log-in into the Django admin site and navigate to the `Serve/Shiny apps` location
-(http://localhost:22080/admin/serve/shinyapp/). Click on `ADD SHINY APP` button
+(<http://localhost:22080/admin/serve/shinyapp/>). Click on `ADD SHINY APP` button
 in the admin page, as shown in the following figure:
 
 ![Add new app](images/add_new_app.png)
@@ -192,7 +192,7 @@ After saving, your new application will be part of the application list:
 ![Application list](images/app_list.png)
 
 And could be accessed directly, using the link provided in the location field
-(in my example, http://localhost:22080/shiny-4.5/PCAetude/). User credentials will be
+(in my example, <http://localhost:22080/shiny-4.5/PCAetude/>). User credentials will be
 evaluated by *NgINX* and *Django*: you won't be able to see a private application
 without logging
 
