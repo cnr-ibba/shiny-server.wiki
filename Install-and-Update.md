@@ -31,6 +31,19 @@ and [docker-compose][docker-compose-install]
 > instead of `docker-compose` command (stand-alone software). Adjust commands accordingly
 > to your docker installation.
 
+### Clone the repository
+
+Clone this project and enter in project directory:
+
+```bash
+git clone https://github.com/cnr-ibba/shiny-server.git
+cd shiny-server
+```
+
+This location will be referred as **working directory**, since all commands need
+to be launched inside this directory. This directory will also contain all the
+shiny application data, database and configuration files.
+
 ### Setting up the environment file
 
 `docker-compose` can read environment variables from a `.env` placed in the working
@@ -150,6 +163,13 @@ docker compose run --rm -u $(id -u):www-data uwsgi sh -c 'chgrp -R www-data .'
 > that your managing user (your user) has the right to write files in the
 > project directory.
 
+You may also need to fix permissions for `renv-cache` folder used by R packages
+installation:
+
+```bash
+docker-compose run --rm -u root:root -ti shiny-4.5 sh -c 'chown -R shiny:shiny /srv/renv-cache'
+```
+
 ### Initialize Django tables
 
 After initialization, a new Django user with administrative privileges is needed. This is
@@ -173,7 +193,7 @@ since those will be not stored in `.env` file in `shiny-server` directory.
 Test your fresh `shiny-server` installation with:
 
 ```bash
-docker compose run --rm uwsgi pytest
+docker compose run --rm -u $(id -u):www-data uwsgi pytest
 ```
 
 ### Start composed image
