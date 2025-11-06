@@ -24,6 +24,7 @@ Welcome to Shiny-Server Wiki! Those pages refer to Shiny-Server release v0.3.x
 1. [Using Shiny-Server](Using-Shiny-Server)
 
    - [Create an application using packrat](Using-Shiny-Server#create-an-application-using-packrat)
+   - [Create an application using renv](Using-Shiny-Server#create-an-application-using-renv)
    - [Add a new application](Using-Shiny-Server#add-a-new-application)
 
 ## License
