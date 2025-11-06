@@ -1,17 +1,19 @@
 
 # Install and Update
 
-The `shiny-server` project is composed by four different docker containers:
+The `shiny-server` project is composed by five different docker containers:
 
-- `db`: a MySQL database which stores information about users credentials
-- `shiny`: a `rocker/shiny` based images with few dependencies installed to render
+- `db`: a MariaDB database which stores information about users credentials and
   shiny applications
+- `shiny-4.0` and `shiny-4.5`: two `rocker/shiny` based images relying on R 4.0
+  and R 4.5 respectively, with few dependencies installed to render shiny applications
 - `uwsgi`: a Django base image which implements views and authentication system
 - `nginx`: used as a proxy to connect `shiny` and `uwsgi` backends. A special
   configuration location lets to provide shiny contents to authenticated users
 
-Each container in manage in its own directory. Moreover, there are `mysql-data`
-and `shiny-apps` folder which are data folder not tracked in git. The `nginx-conf.d`
+Each container is managed in its own directory. Moreover, there are data folders
+like `mysql-data`, `renv-cache` and `shiny-apps` folders which are data folders
+not tracked in git that are *persistent volumes*. The `nginx-conf.d`
 folder contains the NgINX configuration file required to serve applications
 and provides authentication to shiny server relying on Django and NgINX itself
 
@@ -19,10 +21,15 @@ and provides authentication to shiny server relying on Django and NgINX itself
 
 ### Install docker and docker-compose
 
-All this stuff works inside a docker compose image and need [docker](https://www.docker.com/)
-and [docker-compose](https://docs.docker.com/compose/) to work. Please refer to
-the official documentation on how to install [docker](https://docs.docker.com/install/)
-and [docker-compose](https://docs.docker.com/compose/install/)
+All this stuff works inside a docker compose image and need [docker][docker]
+and [docker-compose][docker-compose] to work. Please refer to
+the official documentation on how to install [docker][docker-install]
+and [docker-compose][docker-compose-install]
+
+> NOTE: docker-compose migrated to a plugin of docker engine since version 2.0.
+> If you have a recent docker installation, you can use `docker compose` (without hyphen)
+> instead of `docker-compose` command (stand-alone software). Adjust commands accordingly
+> to your docker installation.
 
 ### Setting up the environment file
 
@@ -31,43 +38,43 @@ directory in which we can define all variables useful for our containers, like d
 credentials. Edit a new `.env` file in working directory and set values for such
 environment variables accordingly:
 
-```
+```conf
 MYSQL_ROOT_PASSWORD=<root_password>
 SHINY_DATABASE=<shiny_db>
 SHINY_USER=<shiny_user>
 SHINY_PASSWORD=<shiny_password>
 ```
 
-> *TODO*: manage sensitive data using secret in docker-compose, as described
-[here](https://docs.docker.com/engine/swarm/secrets/#use-secrets-in-compose) and
-[here](https://docs.docker.com/compose/compose-file/#secrets)
+> *TODO*: manage sensitive data using [secrets in docker-compose][docker-secrets]
+and [secrets configuration file][docker-compose-secrets]
 
 ### Preparing the database
 
 All information needed to instantiate database are
 defined in `docker-entrypoint-initdb.d` directory. Database will be generated and
 then all the scripts placed in `docker-entrypoint-initdb.d` directory are executed.
-Ensure that `mysql-data` directory is not present, if not this part of the
-configuration cannot be executed.
 
 > NOTE:
-the entire system (three containers managed by Docker Compose) uses two shared
-[volumes](https://docs.docker.com/engine/admin/volumes/volumes/) for ensuring
-the existance of persistent data: on the host the two directories are named
-`mysql-data/` and `django-data/`. The django-data directory, containing the
-entire django environment and codes, is tracked in git while `mysql-data` not.
+the entire system managed by docker-compose uses some shared
+[volumes][docker-volumes] for ensuring data persistence:
+on the host these directories are named
+`mysql-data/`, `shiny-apps/`, `renv-cache/` and `django-data/`.
+The `django-data` directory, containing the
+entire Django environment and codes, is tracked in git while the others not.
 When instantiated for the first time, `mysql-data` is generated and the database
-is initialized. After that, every instance of mysql will use the `mysql-data`
-directory, mantaing already generate data. If you plan to move `shiny-server`,
-you have to move all `shiny-server` directory with all its content
+is initialized. After that, every instance of MariaDB will use the `mysql-data`
+directory, maintaining already generated data. Others directories like `shiny-apps/`
+and `renv-cache/` are used to store shiny applications and R package cache
+respectively. If you plan to move `shiny-server`,
+you have to move the `shiny-server` project directory with all its content.
 
 ### Download the latest image binaries
 
-`Shiny-server` docker images are pre-builded and loaded in [hub.docker.com](https://hub.docker.com/).
+`Shiny-server` docker images are pre-built and loaded in [hub.docker.com][docker-hub].
 Download the latest image version using:
 
-```
-$ docker-compose pull
+```bash
+docker compose pull
 ```
 
 ### Build the docker-compose suite
@@ -76,42 +83,45 @@ In order to build the images according to the `docker-compose.yml` specification
 Docker needs download and install all required dependencies; it will need several
 minutes to complete. Launch this command from the working directory:
 
+```bash
+docker compose build
 ```
-$ docker-compose build
-```
+
+> NOTE: actually, the images are pre-built and available on [Docker Hub][docker-hub],
+> so this step is not strictly needed unless you want to modify something in the
+> `Dockerfile`s or in the `docker-compose.yml` file.
 
 ### Django configuration
 
 Django configuration relies on a `settings.py` module, which loads sensitive data
 like password and `SECRET_KEY` from the same `.env` file in the project directory
-through the
-[python decouple](https://simpleisbetterthancomplex.com/2015/11/26/package-of-the-week-python-decouple.html)
-module. You need to define new environment variables for `uwsgi` container:
+through the [python decouple][python-decouple]
+module. You need to define new environment variables for `uwsgi` container, for
+example the `SECRET_KEY`. Start a python terminal with docker:
 
-You need to define a new django `SECRET_KEY`. Start a python terminal with docker:
+```bash
+docker compose run --rm --no-deps uwsgi python
+```
 
-```
-$ docker-compose run --rm --no-deps uwsgi python
-```
-then execute this python code, as described [here](https://stackoverflow.com/a/16630719):
+then execute this python code, as described in [this StackOverflow answer][django-secret-key]:
 
 ```python
->>> from django.utils.crypto import get_random_string
->>> chars = 'abcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*(-_=+)'
->>> get_random_string(50, chars)
+from django.utils.crypto import get_random_string
+chars = 'abcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*(-_=+)'
+get_random_string(50, chars)
 ```
 
 Copy the resulting key and the add into the previous `.env` file like this:
 
-```
+```conf
 SECRET_KEY=<your SECRET_KEY>
 DEBUG=False
 ```
 
 You need also to configure additional environment variables in order that authentication
-staff can works as expected by sending mail to user if they forget their passwords:
+staff can work as expected by sending mail to user if they forget their passwords:
 
-```
+```conf
 ADMINS=<admin name1>:<admin email>
 DEFAULT_FROM_EMAIL=<your email from>
 EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
@@ -122,91 +132,111 @@ EMAIL_PORT=<your email port address>
 EMAIL_USE_TLS=<set 'True' to use TLS, false otherwise
 ```
 
-Please refere to django documentation for [ADMIN](https://docs.djangoproject.com/en/2.2/ref/settings/#admins)
-and [SMTP backend](https://docs.djangoproject.com/en/2.2/topics/email/#smtp-backend)
+Please refer to Django documentation for [ADMIN][django-admins]
+and [SMTP backend][django-smtp]
 
-### Fixing django permissions
+### Fixing Django permissions
 
-You will also to check file permissions in django data, expecially for `media`
+You will also to check file permissions in Django data, especially for `media`
 folder:
 
+```bash
+docker compose run --rm -u $(id -u):www-data uwsgi sh -c 'chmod -R g+rw media && chmod g+rwx media/thumbnails/'
+docker compose run --rm -u $(id -u):www-data uwsgi sh -c 'chgrp -R www-data .'
 ```
-$ docker-compose run --rm uwsgi sh -c 'chmod -R g+rw media && chmod g+rwx media/thumbnails/'
-$ docker-compose run --rm uwsgi sh -c 'chgrp -R www-data .'
-```
+
+> NOTE: the `uwsgi` container runs Django application with `www-data` user,
+> so we need to ensure that files are readable by the `www-data` group, but also
+> that your managing user (your user) has the right to write files in the
+> project directory.
 
 ### Initialize Django tables
 
-After inizialization, a new django user with administrative privilges is needed. This is
-not the default mysql user, but a user valid only in django environment. Moreover
-the django tables need to be defined:
+After initialization, a new Django user with administrative privileges is needed. This is
+not the default MariaDB user, but a user valid only in Django environment. Moreover,
+the Django tables need to be defined:
 
-```
-$ docker-compose run --rm uwsgi python manage.py check
-$ docker-compose run --rm uwsgi python manage.py migrate
-$ docker-compose run --rm uwsgi python manage.py makemigrations
-$ docker-compose run --rm uwsgi python manage.py migrate
-$ docker-compose run --rm uwsgi python manage.py createsuperuser
+```bash
+docker compose run --rm -u $(id -u):www-data uwsgi python manage.py check
+docker compose run --rm -u $(id -u):www-data uwsgi python manage.py migrate
+docker compose run --rm -u $(id -u):www-data uwsgi python manage.py makemigrations
+docker compose run --rm -u $(id -u):www-data uwsgi python manage.py migrate
+docker compose run --rm -u $(id -u):www-data uwsgi python manage.py createsuperuser
 ```
 
-The last commands will prompt for a user creation. This will be a new django
+The last command will prompt for a user creation. This will be a new Django
 admin user, not the database users described in `env` files. Track user credentials
 since those will be not stored in `.env` file in `shiny-server` directory.
 
 ### Check everything works as expected
 
-Test  your fresh InjectTool installation with:
+Test your fresh `shiny-server` installation with:
 
-```
-$ docker-compose run --rm uwsgi pytest
+```bash
+docker compose run --rm uwsgi pytest
 ```
 
 ### Start composed image
 
-Pages are served by an nginx docker container controlled by Docker Compose
+Pages are served by a NgINX docker container controlled by Docker Compose
 (see the `docker-compose.yml` file content), which is linked to the shiny
-server and django instance. In order to start the application:
+server and Django instance. In order to start the application:
 
-```
-$ docker-compose up -d
+```bash
+docker compose up -d
 ```
 
-The shiny-server interface is available for a local access through Internet browser
+The shiny-server interface is available for local access through Internet browser
 at the URL: `http://localhost:22080/`.
 
 ## Update the shiny-server application
 
-You can updgrade the shiny-server application without loosing application data or
-user crendentials. Turn off the application and clean-up containers with:
+You can upgrade the shiny-server application without loosing application data or
+user credentials. Turn off the application and clean-up containers with:
 
-```
-$ docker-compose down
+```bash
+docker compose down
 ```
 
 Inside the working directory. Then fetch and update the git repository:
 
-```
-$ git fetch
-$ git pull
+```bash
+git fetch
+git pull
 ```
 
 Next, update the docker compose images:
 
-```
-$ docker-compose pull
-```
-
-Test and apply changes on django database with
-
-```
-$ docker-compose run --rm uwsgi python manage.py check
-$ docker-compose run --rm uwsgi python manage.py migrate
-$ docker-compose run --rm uwsgi python manage.py makemigrations
-$ docker-compose run --rm uwsgi python manage.py migrate
+```bash
+docker compose pull
 ```
 
-Finally restart the application with
+Test and apply changes on Django database with:
 
+```bash
+docker compose run --rm -u $(id -u):www-data uwsgi python manage.py check
+docker compose run --rm -u $(id -u):www-data uwsgi python manage.py migrate
+docker compose run --rm -u $(id -u):www-data uwsgi python manage.py makemigrations
+docker compose run --rm -u $(id -u):www-data uwsgi python manage.py migrate
 ```
-$ docker-compose up -d
+
+Finally, restart the application with:
+
+```bash
+docker compose up -d
 ```
+
+<!-- Reference-style links -->
+
+[docker-secrets]: https://docs.docker.com/engine/swarm/secrets/#use-secrets-in-compose
+[docker-compose-secrets]: https://docs.docker.com/compose/compose-file/#secrets
+[docker]: https://www.docker.com/
+[docker-compose]: https://docs.docker.com/compose/
+[docker-install]: https://docs.docker.com/install/
+[docker-compose-install]: https://docs.docker.com/compose/install/
+[docker-volumes]: https://docs.docker.com/engine/admin/volumes/volumes/
+[docker-hub]: https://hub.docker.com/
+[python-decouple]: https://simpleisbetterthancomplex.com/2015/11/26/package-of-the-week-python-decouple.html
+[django-secret-key]: https://stackoverflow.com/a/16630719
+[django-admins]: https://docs.djangoproject.com/en/5.2/ref/settings/#admins
+[django-smtp]: https://docs.djangoproject.com/en/5.2/topics/email/#smtp-backend
